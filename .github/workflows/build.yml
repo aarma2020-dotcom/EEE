@@ -1,5 +1,5 @@
 
-name: VideoStream Workflow - Windows Build
+name: VideoStream - Windows Build
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Build VideoStream for Windows
+    name: Build VideoStream
     runs-on: windows-latest
 
     steps:
@@ -32,12 +32,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
-      # 3. التحقق من ملفات المشروع
-      - name: Check project files
+      # 3. فحص ملفات المشروع
+      - name: Check project structure
         shell: pwsh
         run: |
+          Write-Host "Current directory:"
+          Get-Location
+
+          Write-Host "Project files:"
+          Get-ChildItem -Force
+
           if (!(Test-Path "src/main.py")) {
             Write-Error "src/main.py not found"
             exit 1
@@ -48,37 +53,35 @@ jobs:
             exit 1
           }
 
-          Write-Host "Project files verified."
+      # 4. تحديث pip
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
 
-      # 4. تثبيت الاعتماديات
-      - name: Install dependencies
-        shell: pwsh
+      # 5. تثبيت المكتبات
+      - name: Install requirements
         run: |
-          python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pyinstaller pytest
 
-      # 5. فحص ملفات Python
+      # 6. فحص صياغة Python
       - name: Check Python syntax
-        shell: pwsh
         run: |
           python -m compileall -q src tests
 
-      # 6. تشغيل الاختبارات
+      # 7. تشغيل الاختبارات
       - name: Run tests
-        shell: pwsh
         run: |
           python -m pytest tests -v
 
-      # 7. تجميع البرنامج
-      - name: Build executable
+      # 8. تجميع البرنامج
+      - name: Build EXE
         shell: pwsh
         run: |
           python -m PyInstaller `
             --clean `
             --noconfirm `
-            --windowed `
             --onefile `
+            --windowed `
             --name VideoStream `
             --paths src `
             src/main.py
@@ -87,27 +90,27 @@ jobs:
             exit $LASTEXITCODE
           }
 
-      # 8. التحقق من وجود EXE
-      - name: Verify executable
+      # 9. التأكد من إنشاء EXE
+      - name: Verify EXE
         shell: pwsh
         run: |
           if (!(Test-Path "dist/VideoStream.exe")) {
-            Write-Error "Executable was not generated"
+            Write-Error "VideoStream.exe was not created"
             exit 1
           }
 
-          Write-Host "Build completed successfully."
+          Write-Host "EXE successfully generated."
 
-      # 9. حفظ ملف البرنامج
-      - name: Upload Windows executable
+      # 10. رفع البرنامج
+      - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: VideoStream-Windows-Executable
+          name: VideoStream-Windows
           path: dist/VideoStream.exe
           if-no-files-found: error
           retention-days: 30
 
-      # 10. حفظ ملفات البناء
+      # 11. حفظ تقارير البناء
       - name: Upload build reports
         if: always()
         uses: actions/upload-artifact@v4
