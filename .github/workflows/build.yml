@@ -115,6 +115,9 @@ jobs:
           $tests = Join-Path $env:PROJECT_DIR "tests"
 
           if (Test-Path $tests) {
+            # The application modules (including core.py) live in src/.
+            # Add that directory to Python's import path for test collection.
+            $env:PYTHONPATH = Join-Path $env:PROJECT_DIR "src"
             python -m pytest "$tests" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
